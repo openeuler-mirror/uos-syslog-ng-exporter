@@ -7,9 +7,14 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 )
 
+const (
+	namespace = "syslog_ng" // For Prometheus metrics.
+)
+
 var (
-	Name    = "uos_syslog_ng_exporter"
-	Version = "1.0.0"
+	Name       = "uos_syslog_ng_exporter"
+	Version    = "1.0.0"
+	socketPath = "/var/lib/syslog-ng/syslog-ng.ctl" // 默认路径
 )
 
 type baseMetrics struct {
