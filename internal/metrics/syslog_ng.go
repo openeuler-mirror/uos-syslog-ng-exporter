@@ -7,6 +7,9 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"sync"
+
+	"github.com/go-kit/log"
 )
 
 // Stat 结构体用于解析 syslog-ng 提供的统计信息
@@ -17,6 +20,14 @@ type Stat struct {
 	state      string
 	metric     string
 	value      float64
+}
+
+// SyslogNGCollector 是所有 syslog-ng 指标收集器的基础结构
+type SyslogNGCollector struct {
+	*baseMetrics
+	mutex    sync.Mutex
+	logger   log.Logger
+	sockPath string
 }
 
 // parseStatLine 解析一行统计数据
@@ -39,4 +50,3 @@ func parseStatLine(line string) (Stat, error) {
 
 	return stat, nil
 }
-
