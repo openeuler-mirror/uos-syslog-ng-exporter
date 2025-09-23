@@ -17,8 +17,39 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/sirupsen/logrus"
 	"uos-syslog-ng-exporter/config"
+	"uos-syslog-ng-exporter/internal/exporter"
 	"uos-syslog-ng-exporter/pkg/utils"
 )
+
+func init() {
+	exporter.Register(NewSyslogNGSourceProcessed("syslog_ng_source_messages_processed_total",
+		"Number of messages processed by this source.",
+		[]string{"type", "id", "source"}))
+
+	exporter.Register(NewSyslogNGDestProcessed("syslog_ng_destination_messages_processed_total",
+		"Number of messages processed by this destination.",
+		[]string{"type", "id", "destination"}))
+
+	exporter.Register(NewSyslogNGDestDropped("syslog_ng_destination_messages_dropped_total",
+		"Number of messages dropped by this destination due to store overflow.",
+		[]string{"type", "id", "destination"}))
+
+	exporter.Register(NewSyslogNGDestStored("syslog_ng_destination_messages_stored_total",
+		"Number of messages currently stored for this destination.",
+		[]string{"type", "id", "destination"}))
+
+	exporter.Register(NewSyslogNGDestWritten("syslog_ng_destination_messages_written_total",
+		"Number of messages successfully written by this destination.",
+		[]string{"type", "id", "destination"}))
+
+	exporter.Register(NewSyslogNGDestMemory("syslog_ng_destination_bytes_stored_total",
+		"Bytes of memory currently used to store messages for this destination.",
+		[]string{"type", "id", "destination"}))
+
+	exporter.Register(NewSyslogNGUp("syslog_ng_up",
+		"Reads 1 if the syslog-ng server could be reached, else 0.",
+		[]string{}))
+}
 
 // Stat 结构体用于解析 syslog-ng 提供的统计信息
 type Stat struct {
