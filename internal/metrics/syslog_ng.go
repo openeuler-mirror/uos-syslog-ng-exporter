@@ -30,6 +30,41 @@ type SyslogNGCollector struct {
 	sockPath string
 }
 
+// SyslogNGSourceProcessed 源处理的消息数量
+type SyslogNGSourceProcessed struct {
+	*SyslogNGCollector
+}
+
+// SyslogNGDestProcessed 目标处理的消息数量
+type SyslogNGDestProcessed struct {
+	*SyslogNGCollector
+}
+
+// SyslogNGDestDropped 目标丢弃的消息数量
+type SyslogNGDestDropped struct {
+	*SyslogNGCollector
+}
+
+// SyslogNGDestStored 目标存储的消息数量
+type SyslogNGDestStored struct {
+	*SyslogNGCollector
+}
+
+// SyslogNGDestWritten 目标成功写入的消息数量
+type SyslogNGDestWritten struct {
+	*SyslogNGCollector
+}
+
+// SyslogNGDestMemory 目标使用的内存量
+type SyslogNGDestMemory struct {
+	*SyslogNGCollector
+}
+
+// SyslogNGUp syslog-ng 是否可访问
+type SyslogNGUp struct {
+	*SyslogNGCollector
+}
+
 // parseStatLine 解析一行统计数据
 func parseStatLine(line string) (Stat, error) {
 	part := strings.SplitN(strings.TrimSpace(line), ";", 6)
