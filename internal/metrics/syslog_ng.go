@@ -4,12 +4,16 @@
 package metrics
 
 import (
+	"bufio"
 	"fmt"
+	"net"
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/go-kit/log"
+	"github.com/go-kit/log/level"
 	"github.com/sirupsen/logrus"
 	"uos-syslog-ng-exporter/config"
 	"uos-syslog-ng-exporter/pkg/utils"
@@ -135,6 +139,62 @@ func NewSyslogNGDestMemory(fqname, help string, labels []string) *SyslogNGDestMe
 // NewSyslogNGUp 创建一个新的 SyslogNGUp 收集器
 func NewSyslogNGUp(fqname, help string, labels []string) *SyslogNGUp {
 	return &SyslogNGUp{NewSyslogNGCollector(fqname, help, labels)}
+}
+
+// collectStats 收集 syslog-ng 的统计信息
+func (c *SyslogNGCollector) collectStats() ([]Stat, bool, error) {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+
+	conn, err := net.Dial("unix", c.sockPath)
+	if err != nil {
+		level.Error(c.logger).Log("msg", "Error connecting to syslog-ng", "err", err)
+		return nil, false, fmt.Errorf("Error connecting to syslog-ng: %v", err)
+	}
+
+	defer conn.Close()
+
+	err = conn.SetDeadline(time.Now().Add(time.Second))
+	if err != nil {
+		level.Error(c.logger).Log("msg", "Failed to set conn deadline", "err", err)
+		return nil, false, fmt.Errorf("Failed to set conn deadline: %v", err)
+	}
+
+	_, err = conn.Write([]byte("STATS\n"))
+	if err != nil {
+		level.Error(c.logger).Log("msg", "Error writing to control socket", "err", err)
+		return nil, false, fmt.Errorf("Error writing to control socket: %v", err)
+	}
+
+	buff := bufio.NewReader(conn)
+
+	_, err = buff.ReadString('\n')
+	if err != nil {
+		level.Error(c.logger).Log("msg", "Error reading header from control socket", "err", err)
+		return nil, false, fmt.Errorf("Error reading header from control socket: %v", err)
+	}
+
+	var stats []Stat
+
+	for {
+		line, err := buff.ReadString('\n')
+
+		if err != nil || line[0] == '.' {
+			level.Debug(c.logger).Log("msg", "Reached end of STATS output")
+			break
+		}
+
+		stat, err := parseStatLine(line)
+		if err != nil {
+			level.Debug(c.logger).Log("msg", "Skipping STATS line", "err", err)
+			continue
+		}
+
+		level.Debug(c.logger).Log("msg", "Successfully parsed STATS line", "stat", fmt.Sprintf("%v", stat))
+		stats = append(stats, stat)
+	}
+
+	return stats, true, nil
 }
 
 // parseStatLine 解析一行统计数据
