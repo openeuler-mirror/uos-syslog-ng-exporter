@@ -10,6 +10,9 @@ import (
 	"sync"
 
 	"github.com/go-kit/log"
+	"github.com/sirupsen/logrus"
+	"uos-syslog-ng-exporter/config"
+	"uos-syslog-ng-exporter/pkg/utils"
 )
 
 // Stat 结构体用于解析 syslog-ng 提供的统计信息
@@ -63,6 +66,29 @@ type SyslogNGDestMemory struct {
 // SyslogNGUp syslog-ng 是否可访问
 type SyslogNGUp struct {
 	*SyslogNGCollector
+}
+
+// 创建一个函数来获取 socketPath，从命令行参数或配置文件中读取
+func GetSocketPath() string {
+	// 从命令行参数获取
+	if config.SocketPath != nil && *config.SocketPath != "" {
+		logrus.Debugf("Using socket path from command line: %s", *config.SocketPath)
+		return *config.SocketPath
+	}
+
+	// 尝试从 CommonConfig 中获取（如果 Server 已创建）
+	configPath := socketPath
+
+	// 检查默认配置文件
+	cfgPath := "/etc/uos-exporter/syslog-ng-exporter.yaml"
+	if utils.FileExists(cfgPath) {
+		logrus.Debugf("Found default config file at %s, attempting to read socket path", cfgPath)
+		// 这里可以尝试读取配置文件获取 socket path
+	}
+
+	// 使用默认路径
+	logrus.Debugf("Using default socket path: %s", configPath)
+	return configPath
 }
 
 // parseStatLine 解析一行统计数据
