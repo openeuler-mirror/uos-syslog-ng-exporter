@@ -238,6 +238,21 @@ func (u *SyslogNGUp) Describe(ch chan<- *prometheus.Desc) {
 	ch <- u.baseMetrics.desc
 }
 
+// Collect 实现 SyslogNGSourceProcessed 的 Collect 方法
+func (s *SyslogNGSourceProcessed) Collect(ch chan<- prometheus.Metric) {
+	stats, _, err := s.collectStats()
+	if err != nil {
+		level.Error(s.logger).Log("msg", "Error collecting syslog-ng stats", "err", err)
+		return
+	}
+
+	for _, stat := range stats {
+		if stat.objectType[0:4] == "src." && stat.metric == "processed" {
+			s.baseMetrics.collect(ch, stat.value, []string{stat.objectType, stat.id, stat.instance})
+		}
+	}
+}
+
 // parseStatLine 解析一行统计数据
 func parseStatLine(line string) (Stat, error) {
 	part := strings.SplitN(strings.TrimSpace(line), ";", 6)
