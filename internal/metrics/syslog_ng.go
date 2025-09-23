@@ -253,6 +253,81 @@ func (s *SyslogNGSourceProcessed) Collect(ch chan<- prometheus.Metric) {
 	}
 }
 
+// Collect 实现 SyslogNGDestProcessed 的 Collect 方法
+func (d *SyslogNGDestProcessed) Collect(ch chan<- prometheus.Metric) {
+	stats, _, err := d.collectStats()
+	if err != nil {
+		level.Error(d.logger).Log("msg", "Error collecting syslog-ng stats", "err", err)
+		return
+	}
+
+	for _, stat := range stats {
+		if stat.objectType[0:4] == "dst." && stat.metric == "processed" {
+			d.baseMetrics.collect(ch, stat.value, []string{stat.objectType, stat.id, stat.instance})
+		}
+	}
+}
+
+// Collect 实现 SyslogNGDestDropped 的 Collect 方法
+func (d *SyslogNGDestDropped) Collect(ch chan<- prometheus.Metric) {
+	stats, _, err := d.collectStats()
+	if err != nil {
+		level.Error(d.logger).Log("msg", "Error collecting syslog-ng stats", "err", err)
+		return
+	}
+
+	for _, stat := range stats {
+		if stat.objectType[0:4] == "dst." && stat.metric == "dropped" {
+			d.baseMetrics.collect(ch, stat.value, []string{stat.objectType, stat.id, stat.instance})
+		}
+	}
+}
+
+// Collect 实现 SyslogNGDestStored 的 Collect 方法
+func (d *SyslogNGDestStored) Collect(ch chan<- prometheus.Metric) {
+	stats, _, err := d.collectStats()
+	if err != nil {
+		level.Error(d.logger).Log("msg", "Error collecting syslog-ng stats", "err", err)
+		return
+	}
+
+	for _, stat := range stats {
+		if stat.objectType[0:4] == "dst." && (stat.metric == "stored" || stat.metric == "queued") {
+			d.baseMetrics.collect(ch, stat.value, []string{stat.objectType, stat.id, stat.instance})
+		}
+	}
+}
+
+// Collect 实现 SyslogNGDestWritten 的 Collect 方法
+func (d *SyslogNGDestWritten) Collect(ch chan<- prometheus.Metric) {
+	stats, _, err := d.collectStats()
+	if err != nil {
+		level.Error(d.logger).Log("msg", "Error collecting syslog-ng stats", "err", err)
+		return
+	}
+
+	for _, stat := range stats {
+		if stat.objectType[0:4] == "dst." && stat.metric == "written" {
+			d.baseMetrics.collect(ch, stat.value, []string{stat.objectType, stat.id, stat.instance})
+		}
+	}
+}
+
+// Collect 实现 SyslogNGDestMemory 的 Collect 方法
+func (d *SyslogNGDestMemory) Collect(ch chan<- prometheus.Metric) {
+	stats, _, err := d.collectStats()
+	if err != nil {
+		level.Error(d.logger).Log("msg", "Error collecting syslog-ng stats", "err", err)
+		return
+	}
+
+	for _, stat := range stats {
+		if stat.objectType[0:4] == "dst." && stat.metric == "memory_usage" {
+			d.baseMetrics.collect(ch, stat.value, []string{stat.objectType, stat.id, stat.instance})
+		}
+	}
+}
+
 // parseStatLine 解析一行统计数据
 func parseStatLine(line string) (Stat, error) {
 	part := strings.SplitN(strings.TrimSpace(line), ";", 6)
