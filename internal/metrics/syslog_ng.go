@@ -91,6 +91,52 @@ func GetSocketPath() string {
 	return configPath
 }
 
+// NewSyslogNGCollector 创建一个新的 SyslogNGCollector
+func NewSyslogNGCollector(fqname, help string, labels []string) *SyslogNGCollector {
+	path := GetSocketPath()
+	logrus.Debugf("Creating SyslogNGCollector with socket path: %s", path)
+	return &SyslogNGCollector{
+		baseMetrics: NewMetrics(fqname, help, labels),
+		sockPath:    path,
+		logger:      log.NewNopLogger(),
+	}
+}
+
+// NewSyslogNGSourceProcessed 创建一个新的 SyslogNGSourceProcessed 收集器
+func NewSyslogNGSourceProcessed(fqname, help string, labels []string) *SyslogNGSourceProcessed {
+	return &SyslogNGSourceProcessed{NewSyslogNGCollector(fqname, help, labels)}
+}
+
+// NewSyslogNGDestProcessed 创建一个新的 SyslogNGDestProcessed 收集器
+func NewSyslogNGDestProcessed(fqname, help string, labels []string) *SyslogNGDestProcessed {
+	return &SyslogNGDestProcessed{NewSyslogNGCollector(fqname, help, labels)}
+}
+
+// NewSyslogNGDestDropped 创建一个新的 SyslogNGDestDropped 收集器
+func NewSyslogNGDestDropped(fqname, help string, labels []string) *SyslogNGDestDropped {
+	return &SyslogNGDestDropped{NewSyslogNGCollector(fqname, help, labels)}
+}
+
+// NewSyslogNGDestStored 创建一个新的 SyslogNGDestStored 收集器
+func NewSyslogNGDestStored(fqname, help string, labels []string) *SyslogNGDestStored {
+	return &SyslogNGDestStored{NewSyslogNGCollector(fqname, help, labels)}
+}
+
+// NewSyslogNGDestWritten 创建一个新的 SyslogNGDestWritten 收集器
+func NewSyslogNGDestWritten(fqname, help string, labels []string) *SyslogNGDestWritten {
+	return &SyslogNGDestWritten{NewSyslogNGCollector(fqname, help, labels)}
+}
+
+// NewSyslogNGDestMemory 创建一个新的 SyslogNGDestMemory 收集器
+func NewSyslogNGDestMemory(fqname, help string, labels []string) *SyslogNGDestMemory {
+	return &SyslogNGDestMemory{NewSyslogNGCollector(fqname, help, labels)}
+}
+
+// NewSyslogNGUp 创建一个新的 SyslogNGUp 收集器
+func NewSyslogNGUp(fqname, help string, labels []string) *SyslogNGUp {
+	return &SyslogNGUp{NewSyslogNGCollector(fqname, help, labels)}
+}
+
 // parseStatLine 解析一行统计数据
 func parseStatLine(line string) (Stat, error) {
 	part := strings.SplitN(strings.TrimSpace(line), ";", 6)
