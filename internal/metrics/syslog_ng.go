@@ -14,6 +14,7 @@ import (
 
 	"github.com/go-kit/log"
 	"github.com/go-kit/log/level"
+	"github.com/prometheus/client_golang/prometheus"
 	"github.com/sirupsen/logrus"
 	"uos-syslog-ng-exporter/config"
 	"uos-syslog-ng-exporter/pkg/utils"
@@ -195,6 +196,46 @@ func (c *SyslogNGCollector) collectStats() ([]Stat, bool, error) {
 	}
 
 	return stats, true, nil
+}
+
+// Describe 实现 SyslogNGCollector 的 Describe 方法
+func (c *SyslogNGCollector) Describe(ch chan<- *prometheus.Desc) {
+	ch <- c.baseMetrics.desc
+}
+
+// Describe 实现 SyslogNGSourceProcessed 的 Describe 方法
+func (s *SyslogNGSourceProcessed) Describe(ch chan<- *prometheus.Desc) {
+	ch <- s.baseMetrics.desc
+}
+
+// Describe 实现 SyslogNGDestProcessed 的 Describe 方法
+func (d *SyslogNGDestProcessed) Describe(ch chan<- *prometheus.Desc) {
+	ch <- d.baseMetrics.desc
+}
+
+// Describe 实现 SyslogNGDestDropped 的 Describe 方法
+func (d *SyslogNGDestDropped) Describe(ch chan<- *prometheus.Desc) {
+	ch <- d.baseMetrics.desc
+}
+
+// Describe 实现 SyslogNGDestStored 的 Describe 方法
+func (d *SyslogNGDestStored) Describe(ch chan<- *prometheus.Desc) {
+	ch <- d.baseMetrics.desc
+}
+
+// Describe 实现 SyslogNGDestWritten 的 Describe 方法
+func (d *SyslogNGDestWritten) Describe(ch chan<- *prometheus.Desc) {
+	ch <- d.baseMetrics.desc
+}
+
+// Describe 实现 SyslogNGDestMemory 的 Describe 方法
+func (d *SyslogNGDestMemory) Describe(ch chan<- *prometheus.Desc) {
+	ch <- d.baseMetrics.desc
+}
+
+// Describe 实现 SyslogNGUp 的 Describe 方法
+func (u *SyslogNGUp) Describe(ch chan<- *prometheus.Desc) {
+	ch <- u.baseMetrics.desc
 }
 
 // parseStatLine 解析一行统计数据
