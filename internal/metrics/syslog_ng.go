@@ -328,6 +328,21 @@ func (d *SyslogNGDestMemory) Collect(ch chan<- prometheus.Metric) {
 	}
 }
 
+// Collect 实现 SyslogNGUp 的 Collect 方法
+func (u *SyslogNGUp) Collect(ch chan<- prometheus.Metric) {
+	_, up, err := u.collectStats()
+	if err != nil {
+		u.baseMetrics.collect(ch, 0, []string{})
+		return
+	}
+
+	if up {
+		u.baseMetrics.collect(ch, 1, []string{})
+	} else {
+		u.baseMetrics.collect(ch, 0, []string{})
+	}
+}
+
 // parseStatLine 解析一行统计数据
 func parseStatLine(line string) (Stat, error) {
 	part := strings.SplitN(strings.TrimSpace(line), ";", 6)
