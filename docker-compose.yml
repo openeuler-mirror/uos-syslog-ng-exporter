@@ -1,0 +1,36 @@
+# SPDX-FileCopyrightText: 2025 UnionTech Software Technology Co., Ltd.
+# SPDX-License-Identifier: MIT
+
+version: '3.8'
+
+services:
+  # UOS Syslog-NG Exporter 服务
+  uos-syslog-ng-exporter:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: uos-syslog-ng-exporter
+    restart: unless-stopped
+    ports:
+      - "9309:9309"
+    volumes:
+      # 挂载syslog-ng控制socket
+      - /var/lib/syslog-ng:/var/lib/syslog-ng:ro
+      # 挂载配置文件（可选）
+      - ./config/syslog-ng-exporter.yaml:/app/config/syslog-ng-exporter.yaml:ro
+    environment:
+      - TZ=Asia/Shanghai
+    command: 
+      - "--socket.path=/var/lib/syslog-ng/syslog-ng.ctl"
+    networks:
+      - syslog-network
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:9309/metrics"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+networks:
+  syslog-network:
+    driver: bridge
