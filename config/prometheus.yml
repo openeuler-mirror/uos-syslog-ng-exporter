@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2025 UnionTech Software Technology Co., Ltd.
+# SPDX-License-Identifier: MIT
+
+# Prometheus 配置文件 - 用于监控UOS Syslog-NG Exporter
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  # 可以在这里添加告警规则文件
+  # - "rules/*.yml"
+
+scrape_configs:
+  # UOS Syslog-NG Exporter 监控配置
+  - job_name: 'uos-syslog-ng-exporter'
+    static_configs:
+      - targets: ['uos-syslog-ng-exporter:9309']
+    scrape_interval: 10s
+    metrics_path: /metrics
+    scheme: http
+    
+  # Prometheus 自身监控
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
