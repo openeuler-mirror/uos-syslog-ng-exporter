@@ -4,9 +4,10 @@
 package config
 
 import (
+	"uos-syslog-ng-exporter/pkg/utils"
+
 	"github.com/alecthomas/kingpin"
 	"github.com/sirupsen/logrus"
-	"uos-syslog-ng-exporter/pkg/utils"
 )
 
 var (
