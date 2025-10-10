@@ -5,8 +5,12 @@ package main
 
 import (
 	"fmt"
-	"github.com/sirupsen/logrus"
 	"os"
+
+	"uos-syslog-ng-exporter/internal/exporter"
+	"uos-syslog-ng-exporter/pkg/utils"
+
+	"github.com/sirupsen/logrus"
 )
 
 var (
@@ -26,9 +30,21 @@ func main() {
 		logrus.Infof("Current working directory: %s", cwd)
 	}
 
-	logrus.Infof("Starting %s version %s", Name, Version)
-	logrus.Info("Project structure initialization completed")
+	// 尝试检查默认配置文件位置
+	defaultConfigPath := "/etc/uos-exporter/syslog-ng-exporter.yaml"
+	if utils.FileExists(defaultConfigPath) {
+		logrus.Infof("Default config file exists at: %s", defaultConfigPath)
+	} else {
+		logrus.Warnf("Default config file not found at: %s", defaultConfigPath)
+	}
 
-	// TODO: 待添加其他模块后将实现完整的Run函数
-	fmt.Printf("%s %s is ready to run\n", Name, Version)
+	// 输出配置文件路径
+	logrus.Infof("Using config file (from command line): %s", *exporter.Configfile)
+
+	// 运行exporter
+	err = Run(Name, Version)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
 }
