@@ -19,10 +19,12 @@ import (
 	"uos-syslog-ng-exporter/pkg/ratelimit"
 	"uos-syslog-ng-exporter/pkg/utils"
 
+	"github.com/alecthomas/kingpin"
 	"github.com/dustin/go-humanize"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/sirupsen/logrus"
+	"gopkg.in/yaml.v2"
 )
 
 var defaultSeverVersion = "1.0.0"
@@ -275,4 +277,51 @@ func (s *Server) Stop() {
 	} else {
 		logrus.Info("Server gracefully stopped")
 	}
+}
+
+func (s *Server) Exit() {
+	s.callback.Do(func() {
+		close(s.ExitSignal)
+	})
+}
+
+func (s *Server) parse() error {
+	kingpin.Parse()
+	return nil
+}
+
+func (s *Server) loadConfig() error {
+	logrus.Infof("Attempting to load config from: %s", *exporter.Configfile)
+
+	if !utils.FileExists(*exporter.Configfile) {
+		logrus.Warnf("Config file %s not found, using default configuration", *exporter.Configfile)
+		return nil
+	}
+
+	content, err := os.ReadFile(*exporter.Configfile)
+	if err != nil {
+		logrus.Errorf("Failed to read config file %s: %v", *exporter.Configfile, err)
+		logrus.Info("Using default configuration")
+		return nil
+	}
+
+	// 输出配置文件内容（可选，开发调试时有用）
+	logrus.Debugf("Config file content: \n%s", string(content))
+
+	err = yaml.Unmarshal(content, &s.CommonConfig)
+	if err != nil {
+		logrus.Errorf("Failed to parse config file %s: %v", *exporter.Configfile, err)
+		logrus.Info("Using default configuration")
+		return nil
+	}
+
+	// 输出加载后的配置信息
+	logrus.Infof("Successfully loaded config from: %s", *exporter.Configfile)
+	logrus.Infof("Server config: Address=%s, Port=%d, MetricsPath=%s, SocketPath=%s",
+		s.CommonConfig.Address,
+		s.CommonConfig.Port,
+		s.CommonConfig.MetricsPath,
+		s.CommonConfig.Socket.Path)
+
+	return nil
 }
