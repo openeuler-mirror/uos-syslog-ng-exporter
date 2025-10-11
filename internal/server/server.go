@@ -5,16 +5,19 @@ package server
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"os"
 	"sync"
+	"time"
 	"uos-syslog-ng-exporter/config"
 	"uos-syslog-ng-exporter/internal/exporter"
 	_ "uos-syslog-ng-exporter/internal/metrics"
 	"uos-syslog-ng-exporter/pkg/logger"
 	"uos-syslog-ng-exporter/pkg/ratelimit"
+	"uos-syslog-ng-exporter/pkg/utils"
 
 	"github.com/dustin/go-humanize"
 	"github.com/prometheus/client_golang/prometheus"
@@ -233,4 +236,43 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) Use(handlerFuncs ...HandlerFunc) {
 	s.handlers = append(s.handlers, handlerFuncs...)
+}
+
+func (s *Server) createRequest(w http.ResponseWriter, r *http.Request) *Request {
+	req := NewRequest(w, r)
+	req.handlers = s.handlers
+	return req
+}
+
+func (s *Server) Run() error {
+	go utils.HandleSignals(s.Exit)
+	logrus.Infof("%s sucessfully setup. SetUp running.", s.Name)
+
+	logrus.Infof("Runing  %s", s.Name)
+	if err := s.server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+		logrus.Errorf("ListenAndServe Error: %s\n", err)
+		return err
+	}
+	return nil
+}
+
+func (s *Server) PrintVersion() {
+	logrus.Printf("%s version: %s\n", s.Name, s.Version)
+}
+
+func (s *Server) Stop() {
+	logrus.Info("Stopping Server")
+	logger.LogOutput("Shutting down server...")
+	ctx, cancel := context.WithTimeout(context.Background(), 1*time.Second)
+	defer cancel()
+
+	if err := s.server.Shutdown(ctx); err != nil {
+		if ctx.Err() == context.DeadlineExceeded {
+			logrus.Warn("Server shutdown timed out")
+		} else {
+			logrus.Errorf("Server Shutdown Error: %s", err)
+		}
+	} else {
+		logrus.Info("Server gracefully stopped")
+	}
 }
