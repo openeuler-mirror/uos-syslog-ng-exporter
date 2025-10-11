@@ -22,3 +22,9 @@ func NewRequest(w http.ResponseWriter, r *http.Request) *Request {
 		ResponseWriter: w,
 	}
 }
+
+func (r *Request) Fail(status int) {
+	r.ResponseWriter.Header().Set("Content-Type", "text/html")
+	r.ResponseWriter.WriteHeader(status)
+	r.ResponseWriter.Write([]byte(r.Error.Error()))
+}
