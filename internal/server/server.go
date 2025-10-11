@@ -8,14 +8,17 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"os"
 	"sync"
 	"uos-syslog-ng-exporter/config"
 	"uos-syslog-ng-exporter/internal/exporter"
 	_ "uos-syslog-ng-exporter/internal/metrics"
 	"uos-syslog-ng-exporter/pkg/logger"
+	"uos-syslog-ng-exporter/pkg/ratelimit"
 
 	"github.com/dustin/go-humanize"
 	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/sirupsen/logrus"
 )
 
@@ -149,4 +152,70 @@ func (s *Server) healthzHandler(w http.ResponseWriter, r *http.Request) {
 			"error":  err,
 		}).Error("Failed to write healthz response to client")
 	}
+}
+
+// 获取 Name 字段的线程安全方法
+func (s *Server) getName() string {
+	// s.mu.RLock()
+	// defer s.mu.RUnlock()
+	return s.Name
+}
+
+func (s *Server) setupHttpServer() error {
+	// 确保 exporter.RegisterPrometheus 被调用
+	exporter.RegisterPrometheus(s.promReg)
+
+	mux := http.NewServeMux()
+	mux.Handle(s.CommonConfig.MetricsPath, promhttp.HandlerFor(s.promReg, promhttp.HandlerOpts{}))
+
+	// 注册健康检查接口
+	mux.HandleFunc("/healthz", s.healthzHandler)
+
+	// 原有的路由注册逻辑
+
+	if *UseRatelimit {
+		rateLimiter, err := ratelimit.NewRateLimiter(*rateLimitInterval, *rateLimitSize)
+		if err != nil {
+			logrus.Errorf("ratelimit middleware init error: %v", err)
+		}
+		s.Use(Ratelimit(rateLimiter))
+	}
+	addr := fmt.Sprintf("%s:%d", s.CommonConfig.Address, s.CommonConfig.Port)
+	schema := "http"
+	fmt.Fprintf(os.Stdout, "Listening and serving %s on [%s://%s]\n", s.Name, schema, addr)
+	server := &http.Server{
+		Addr:    addr,
+		Handler: mux,
+	}
+	landConfig := LandingPageConfig{
+		Name:    s.Name,
+		Version: s.Version,
+		Links: []LandingPageLinks{
+			{
+				Text:    "Metrics",
+				Address: s.CommonConfig.MetricsPath,
+			},
+			{
+				Text:    "Health Check",
+				Address: "/healthz",
+			},
+		},
+	}
+	landPage, err := NewLandingPage(landConfig)
+	if err != nil {
+		logrus.Errorf("Failed to create landing page: %v", err)
+		return err
+	}
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		landPage.ServeHTTP(w, r)
+	})
+	favicon := NewFavicon()
+	mux.Handle("/favicon.ico", favicon)
+	s.server = server
+	logrus.Infof("Server is running on %s", addr)
+	if err != nil {
+		logrus.Errorf("Configuring the exporter failed: %v", err)
+		return err
+	}
+	return nil
 }
