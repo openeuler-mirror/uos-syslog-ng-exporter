@@ -219,3 +219,18 @@ func (s *Server) setupHttpServer() error {
 	}
 	return nil
 }
+
+func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	req := s.createRequest(w, r)
+	for _, handler := range s.handlers {
+		handler(req)
+		if req.Error != nil {
+			return
+		}
+	}
+	promhttp.HandlerFor(s.promReg, promhttp.HandlerOpts{}).ServeHTTP(w, r)
+}
+
+func (s *Server) Use(handlerFuncs ...HandlerFunc) {
+	s.handlers = append(s.handlers, handlerFuncs...)
+}
