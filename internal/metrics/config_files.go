@@ -36,3 +36,11 @@ func NewSyslogNGConfigFileSize(fqname, help string, labels []string) *SyslogNGCo
 		configPath:        "/etc/syslog-ng",
 	}
 }
+
+// NewSyslogNGConfigFileModified 创建一个新的配置文件修改时间收集器
+func NewSyslogNGConfigFileModified(fqname, help string, labels []string) *SyslogNGConfigFileModified {
+	return &SyslogNGConfigFileModified{
+		SyslogNGCollector: NewSyslogNGCollector(fqname, help, labels),
+		configPath:        "/etc/syslog-ng",
+	}
+}
