@@ -11,6 +11,7 @@ import (
 	"uos-syslog-ng-exporter/pkg/utils"
 
 	"github.com/go-kit/log/level"
+	"github.com/prometheus/client_golang/prometheus"
 	"github.com/sirupsen/logrus"
 )
 
@@ -128,4 +129,19 @@ type FileInfo struct {
 	Size         int64
 	Modified     int64
 	Extension    string
+}
+
+// Describe 实现 SyslogNGConfigFiles 的 Describe 方法
+func (c *SyslogNGConfigFiles) Describe(ch chan<- *prometheus.Desc) {
+	ch <- c.baseMetrics.desc
+}
+
+// Describe 实现 SyslogNGConfigFileSize 的 Describe 方法
+func (c *SyslogNGConfigFileSize) Describe(ch chan<- *prometheus.Desc) {
+	ch <- c.baseMetrics.desc
+}
+
+// Describe 实现 SyslogNGConfigFileModified 的 Describe 方法
+func (c *SyslogNGConfigFileModified) Describe(ch chan<- *prometheus.Desc) {
+	ch <- c.baseMetrics.desc
 }
