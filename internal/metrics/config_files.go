@@ -108,3 +108,24 @@ func (c *SyslogNGCollector) scanConfigFiles(configPath string) ([]FileInfo, erro
 	logrus.Infof("Found %d configuration files in %s", len(files), configPath)
 	return files, nil
 }
+
+// isConfigFile 判断是否为配置文件
+func isConfigFile(ext string) bool {
+	configExts := []string{".conf", ".config", ".cfg", ".ini", ".xml", ".json", ".yaml", ".yml"}
+	for _, configExt := range configExts {
+		if ext == configExt {
+			return true
+		}
+	}
+	return false
+}
+
+// FileInfo 文件信息结构
+type FileInfo struct {
+	Path         string
+	RelativePath string
+	Name         string
+	Size         int64
+	Modified     int64
+	Extension    string
+}
