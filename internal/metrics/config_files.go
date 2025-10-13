@@ -145,3 +145,26 @@ func (c *SyslogNGConfigFileSize) Describe(ch chan<- *prometheus.Desc) {
 func (c *SyslogNGConfigFileModified) Describe(ch chan<- *prometheus.Desc) {
 	ch <- c.baseMetrics.desc
 }
+
+// Collect 实现 SyslogNGConfigFiles 的 Collect 方法
+func (c *SyslogNGConfigFiles) Collect(ch chan<- prometheus.Metric) {
+	files, err := c.scanConfigFiles(c.configPath)
+	if err != nil {
+		level.Error(c.logger).Log("msg", "Error scanning config files", "err", err)
+		return
+	}
+
+	// 按扩展名分组统计
+	extCount := make(map[string]int)
+	for _, file := range files {
+		extCount[file.Extension]++
+	}
+
+	// 输出总数
+	c.baseMetrics.collect(ch, float64(len(files)), []string{c.configPath, "total"})
+
+	// 按扩展名输出
+	for ext, count := range extCount {
+		c.baseMetrics.collect(ch, float64(count), []string{c.configPath, ext})
+	}
+}
