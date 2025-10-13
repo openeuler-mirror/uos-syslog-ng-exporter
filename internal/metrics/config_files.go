@@ -3,6 +3,17 @@
 
 package metrics
 
+import (
+	"fmt"
+	"io/fs"
+	"path/filepath"
+	"strings"
+	"uos-syslog-ng-exporter/pkg/utils"
+
+	"github.com/go-kit/log/level"
+	"github.com/sirupsen/logrus"
+)
+
 // SyslogNGConfigFiles 配置文件的收集器
 type SyslogNGConfigFiles struct {
 	*SyslogNGCollector
@@ -43,4 +54,57 @@ func NewSyslogNGConfigFileModified(fqname, help string, labels []string) *Syslog
 		SyslogNGCollector: NewSyslogNGCollector(fqname, help, labels),
 		configPath:        "/etc/syslog-ng",
 	}
+}
+
+// scanConfigFiles 扫描配置文件目录
+func (c *SyslogNGCollector) scanConfigFiles(configPath string) ([]FileInfo, error) {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+
+	logrus.Debugf("Scanning config files in directory: %s", configPath)
+
+	// 检查目录是否存在
+	if !utils.FileExists(configPath) {
+		logrus.Warnf("Config directory does not exist: %s", configPath)
+		return nil, fmt.Errorf("config directory does not exist: %s", configPath)
+	}
+
+	var files []FileInfo
+
+	err := filepath.Walk(configPath, func(path string, info fs.FileInfo, err error) error {
+		if err != nil {
+			level.Error(c.logger).Log("msg", "Error walking path", "path", path, "err", err)
+			return nil // 继续遍历其他文件
+		}
+
+		// 跳过目录
+		if info.IsDir() {
+			return nil
+		}
+
+		// 只收集配置文件（常见的配置文件扩展名）
+		ext := strings.ToLower(filepath.Ext(path))
+		if isConfigFile(ext) {
+			relPath, _ := filepath.Rel(configPath, path)
+			files = append(files, FileInfo{
+				Path:         path,
+				RelativePath: relPath,
+				Name:         info.Name(),
+				Size:         info.Size(),
+				Modified:     info.ModTime().Unix(),
+				Extension:    ext,
+			})
+			logrus.Debugf("Found config file: %s (size: %d, modified: %d)", path, info.Size(), info.ModTime().Unix())
+		}
+
+		return nil
+	})
+
+	if err != nil {
+		level.Error(c.logger).Log("msg", "Error scanning config directory", "path", configPath, "err", err)
+		return nil, fmt.Errorf("error scanning config directory: %v", err)
+	}
+
+	logrus.Infof("Found %d configuration files in %s", len(files), configPath)
+	return files, nil
 }
