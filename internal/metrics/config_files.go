@@ -8,12 +8,27 @@ import (
 	"io/fs"
 	"path/filepath"
 	"strings"
+	"uos-syslog-ng-exporter/internal/exporter"
 	"uos-syslog-ng-exporter/pkg/utils"
 
 	"github.com/go-kit/log/level"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/sirupsen/logrus"
 )
+
+func init() {
+	exporter.Register(NewSyslogNGConfigFiles("syslog_ng_config_files_total",
+		"Total number of configuration files in /etc/syslog-ng directory.",
+		[]string{"directory", "extension"}))
+
+	exporter.Register(NewSyslogNGConfigFileSize("syslog_ng_config_file_size_bytes",
+		"Size of configuration files in bytes.",
+		[]string{"file_path", "file_name"}))
+
+	exporter.Register(NewSyslogNGConfigFileModified("syslog_ng_config_file_modified_timestamp",
+		"Last modified timestamp of configuration files.",
+		[]string{"file_path", "file_name"}))
+}
 
 // SyslogNGConfigFiles 配置文件的收集器
 type SyslogNGConfigFiles struct {
