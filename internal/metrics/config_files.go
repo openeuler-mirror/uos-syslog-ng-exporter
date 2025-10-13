@@ -168,3 +168,16 @@ func (c *SyslogNGConfigFiles) Collect(ch chan<- prometheus.Metric) {
 		c.baseMetrics.collect(ch, float64(count), []string{c.configPath, ext})
 	}
 }
+
+// Collect 实现 SyslogNGConfigFileSize 的 Collect 方法
+func (c *SyslogNGConfigFileSize) Collect(ch chan<- prometheus.Metric) {
+	files, err := c.scanConfigFiles(c.configPath)
+	if err != nil {
+		level.Error(c.logger).Log("msg", "Error scanning config files", "err", err)
+		return
+	}
+
+	for _, file := range files {
+		c.baseMetrics.collect(ch, float64(file.Size), []string{file.RelativePath, file.Name})
+	}
+}
