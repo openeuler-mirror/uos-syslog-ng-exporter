@@ -20,3 +20,19 @@ type SyslogNGConfigFileModified struct {
 	*SyslogNGCollector
 	configPath string
 }
+
+// NewSyslogNGConfigFiles 创建一个新的配置文件数量收集器
+func NewSyslogNGConfigFiles(fqname, help string, labels []string) *SyslogNGConfigFiles {
+	return &SyslogNGConfigFiles{
+		SyslogNGCollector: NewSyslogNGCollector(fqname, help, labels),
+		configPath:        "/etc/syslog-ng",
+	}
+}
+
+// NewSyslogNGConfigFileSize 创建一个新的配置文件大小收集器
+func NewSyslogNGConfigFileSize(fqname, help string, labels []string) *SyslogNGConfigFileSize {
+	return &SyslogNGConfigFileSize{
+		SyslogNGCollector: NewSyslogNGCollector(fqname, help, labels),
+		configPath:        "/etc/syslog-ng",
+	}
+}
